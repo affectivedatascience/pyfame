@@ -1,7 +1,6 @@
 import json
 import os
 from enum import Enum
-from datetime import datetime
 from importlib.resources import files
 import jsonschema
 from jsonschema import ValidationError
@@ -87,8 +86,6 @@ def write_experiment_log(layers:list[Layer] | Layer, timestamp_id:str, working_d
     if not os.path.isdir(working_directory_path):
         raise OSError(f"Unable to locate the input {os.path.basename(working_directory_path)} directory. Please call make_output_paths() to initialise the working directory.")
 
-    # Creating a unique file identifier
-    log_creation_timestamp = datetime.now().isoformat(timespec='seconds')
     output_path = os.path.join(working_directory_path, "logs")
 
     if not isinstance(layers, list):
@@ -108,7 +105,7 @@ def write_experiment_log(layers:list[Layer] | Layer, timestamp_id:str, working_d
 
     log_data = {
         "schema_version":"1.0",
-        "timestamp":log_creation_timestamp,
+        "timestamp":timestamp_id,
         "layers": layer_dict
     }
 

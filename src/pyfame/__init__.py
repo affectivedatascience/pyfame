@@ -1,5 +1,5 @@
 # Package root init file
-__version__ = "2.0.0"
+__version__ = "2.0.1"
 __author__ = "Gavin Bosman"
 
 # Direct submodule import

@@ -5,16 +5,10 @@ from pyfame.layer.manipulations.overlay._layer_overlay import LayerOverlay
 
 class LayerPipeline:
     """
-    A container class that resolves layer ordering and sequentially 
-    applies layers to a given input image/frame. 
+    A container class that sequentially applies layers to a given input image/frame. 
 
     Notes
     -----
-    - `enforce_layer_ordering()` ensures that weighted full-frame 
-    manipulations are applied first, and that unweighted (binary) 
-    manipulations are applied second. This is done to ensure that 
-    colour and spatial transforms are accurately represented prior
-    to the addition of occlusions or regional masking.
     - `apply_layers()` provides distinct behavour for 
     `LayerColourRecolour` and `LayerOverlay` as they require 
     blendshapes from the mediapipe FaceLandmarker task.
@@ -31,10 +25,12 @@ class LayerPipeline:
             self.layers = layers
         else:
             self.layers.extend(layers)
-    
+
+    # DEPRICATED in the future
     def enforce_layer_ordering(self) -> list[Layer]:
-        # put non weighted manipulations like masking and occlusion
-        # at the end, to not disrupt the full-frame manipulations
+        """ Reorder layer list such that non-weighted manipulations (i.e. masking, occlusion, overlay)
+        are processed last, to not disrupt the weighted manipulations manipulations
+        """
         weighted = []
         non_weighted = []
 
@@ -42,10 +38,7 @@ class LayerPipeline:
             if layer.supports_weight():
                 weighted.append(layer)
             else:
-                non_weighted.append(layer)
-        
-        # Non-weighted manipulations order of precidence
-        # Masking, blurring/noise, 
+                non_weighted.append(layer) 
         
         weighted.extend(non_weighted)
         return weighted
@@ -53,21 +46,23 @@ class LayerPipeline:
     def apply_layers(self, landmarker_coordinates:list[tuple[int,int]], frame:MatLike, dt:float, **kwargs) -> MatLike:
         self.layers = self.enforce_layer_ordering()
         blendshapes = kwargs.get("blendshapes", None)
+        frame_modified = frame
 
-        for layer in self.layers:
+        for layer in enumerate(self.layers):
             if isinstance(layer, (LayerColourRecolour, LayerOverlay)):
                 frame_modified = layer.apply_layer(
                     landmarker_coordinates = landmarker_coordinates,
-                    frame = frame, 
+                    frame = frame_modified, 
                     dt = dt, 
                     blendshapes = blendshapes
                 )
             else:
                 frame_modified = layer.apply_layer(
-                    landmarker_coordinates = landmarker_coordinates, 
-                    frame = frame, 
+                    landmarker_coordinates = landmarker_coordinates,
+                    frame = frame_modified,
                     dt = dt
                 )
+
         return frame_modified
 
 __all__ = ["LayerPipeline"]
