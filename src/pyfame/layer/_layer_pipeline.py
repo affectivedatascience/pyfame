@@ -48,7 +48,7 @@ class LayerPipeline:
         blendshapes = kwargs.get("blendshapes", None)
         frame_modified = frame
 
-        for layer in enumerate(self.layers):
+        for layer in self.layers:
             if isinstance(layer, (LayerColourRecolour, LayerOverlay)):
                 frame_modified = layer.apply_layer(
                     landmarker_coordinates = landmarker_coordinates,
