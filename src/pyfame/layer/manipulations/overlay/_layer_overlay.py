@@ -170,8 +170,7 @@ class OverlayParameters(BaseModel):
         The overlay to apply. Accepted string values are ``"sunglasses"``,
         ``"glasses"``, ``"teardrop"``, ``"face_mask"``, and ``"pupils"``. Accepted
         integer values are ``43`` (sunglasses), ``44`` (glasses), ``45``
-        (teardrop), ``46`` (face_mask), and ``47`` (pupils). A file path to a 
-        custom overlay image may also be provided as a string. Integer inputs 
+        (teardrop), ``46`` (face_mask), and ``47`` (pupils). Integer inputs 
         are normalised to their string equivalents on validation.
     overlay_scale_factor : float or None, optional
         An optional multiplier applied to the computed anchor distance when
@@ -583,7 +582,6 @@ def layer_overlay(timing_configuration:TimingConfiguration | None = None, overla
     composites a pre-defined or custom overlay image onto a frame, aligned
     and scaled to the subject's facial geometry. Four built-in overlay types
     are provided: sunglasses, glasses, a teardrop shape, and synthetic pupils.
-    Custom overlay images may also be supplied via a file path.
 
     Parameters
     ----------
@@ -596,8 +594,7 @@ def layer_overlay(timing_configuration:TimingConfiguration | None = None, overla
         The overlay to apply. Accepted string values are ``"sunglasses"``,
         ``"glasses"``, ``"teardrop"``, ``"face_mask"``, and ``"pupils"``. 
         Accepted integer values are ``43`` (sunglasses), ``44`` (glasses), 
-        ``45`` (teardrop), ``46`` (face_mask), and ``47`` (pupils). A file path 
-        to a custom BGRA overlay image may also be provided as a string.
+        ``45`` (teardrop), ``46`` (face_mask), and ``47`` (pupils).
     overlay_scale_factor : float or None, default=None
         An optional multiplier applied to the anchor landmark distance when
         deriving the overlay scale. If ``None``, the scale factor defined
