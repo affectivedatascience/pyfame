@@ -70,6 +70,7 @@ src/pyfame/logging/read_experiment_log.py
 src/pyfame/logging/write_experiment_log.py
 src/pyfame/models/mediapipe/face_landmarker.task
 src/pyfame/schema/manipulation_log.v1.schema.json
+src/pyfame/schema/manipulation_log.v2.schema.json
 src/pyfame/utils/__init__.py
 src/pyfame/utils/checks.py
 src/pyfame/utils/constants.py
