@@ -89,7 +89,7 @@ def landmark_paths():
 
 
 @pytest.fixture
-def valid_log_config():
+def valid_log_config_v1():
     return {
         "schema_version": "1.0",
         "timestamp": "2026-10-26T15:42:09",
@@ -119,11 +119,50 @@ def valid_log_config():
 
 
 @pytest.fixture
-def valid_log_file(tmp_path: Path, valid_log_config):
-    log_path = tmp_path / "experiment_log.json"
+def valid_log_file_path_v1(tmp_path: Path, valid_log_config_v1):
+    log_path = tmp_path / "experiment_log_v1.json"
 
     log_path.write_text(
-        json.dumps(valid_log_config),
+        json.dumps(valid_log_config_v1),
+        encoding="utf-8"
+    )
+
+    return str(log_path)
+
+
+@pytest.fixture
+def valid_log_config_v2():
+    return {
+        "schema_version": "2.0",
+        "timestamp": "2026-12-18T22-26-48.188182",
+        "layers": [
+            {
+                "type": "LayerColourRecolour",
+                "parameters": {
+                    "onset_time_msec": 0.0,
+                    "offset_time_msec": 3336.666666666667,
+                    "rise_time_msec": 500.0,
+                    "fall_time_msec": 500.0,
+                    "rise_curve": "timing_constant",
+                    "fall_curve": "timing_constant",
+                    "rise_curve_kwargs": None,
+                    "fall_curve_kwargs": None,
+                    "landmark_paths": "LANDMARK_BOTH_CHEEKS",
+                    "focus_colour": "red",
+                    "magnitude": 20.0,
+                    "colour_scale": "relative"
+                }
+            }
+        ]
+    }
+
+
+@pytest.fixture
+def valid_log_file_path_v2(tmp_path: Path, valid_log_config_v2):
+    log_path = tmp_path / "experiment_log_v2.json"
+
+    log_path.write_text(
+        json.dumps(valid_log_config_v2),
         encoding="utf-8"
     )
 

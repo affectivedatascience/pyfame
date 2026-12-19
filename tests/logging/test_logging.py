@@ -43,8 +43,33 @@ def test_read_experiment_log_invalid_schema(tmp_path):
         read_experiment_log(str(invalid_log))
 
 
-def test_read_experiment_log_return(valid_log_file):
-    layers = read_experiment_log(valid_log_file)
+@pytest.mark.parametrize(
+        "version",
+        [
+            1,
+            1.0,
+            {},
+            None,
+        ]
+)
+def test_read_experiment_log_schema_version_invalid_type(valid_log_file_path_v1, version):
+    with pytest.raises(TypeError):
+        read_experiment_log(valid_log_file_path_v1, version)
+
+
+def test_read_experiment_log_schema_version_invalid_value(valid_log_file_path_v1):
+    with pytest.raises(ValueError):
+        read_experiment_log(valid_log_file_path_v1, "3.5")
+
+
+def test_read_experiment_log_return(valid_log_file_path_v1, valid_log_file_path_v2):
+    layers = read_experiment_log(valid_log_file_path_v1, schema_version="1")
+
+    assert isinstance(layers, list)
+    assert len(layers) == 1
+    assert isinstance(layers[0], Layer)
+
+    layers = read_experiment_log(valid_log_file_path_v2, schema_version="2")
 
     assert isinstance(layers, list)
     assert len(layers) == 1
@@ -58,6 +83,7 @@ def test_write_experiment_log_invalid_path(tmp_path):
         write_experiment_log(
             layers=layer_mask(),
             timestamp_id="test_invalid",
+            schema_version="1",
             working_directory_path=str(invalid_path)
         )
 
@@ -69,6 +95,7 @@ def test_write_experiment_log_output(data_paths):
     write_experiment_log(
         layers=layer,
         timestamp_id=timestamp_id,
+        schema_version="2",
         working_directory_path=str(data_paths["data"])
     )
 
@@ -79,7 +106,7 @@ def test_write_experiment_log_output(data_paths):
     with open(log_path, "r", encoding="utf-8") as f:
         log_data = json.load(f)
 
-    parameters = log_data["layers"][type(layer).__name__]
+    parameters = log_data["layers"][0]["parameters"]
 
     assert isinstance(parameters["background_colour"], list)
     assert len(parameters["background_colour"]) == 3

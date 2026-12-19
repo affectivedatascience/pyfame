@@ -55,7 +55,7 @@ def _create_session_directory(output_dir: Path) -> tuple[Path, str]:
             session_dir = output_dir / timestamp_id
             counter += 1
 
-def apply_layers(file_paths:pd.DataFrame, layers:list[Layer] | Layer, log_schema_version:str = "1", 
+def apply_layers(file_paths:pd.DataFrame, layers:list[Layer] | Layer, log_schema_version:str = "2", 
                  min_face_detection_confidence:float = 0.4, min_face_presence_confidence:float = 0.7, 
                  min_face_tracking_confidence:float = 0.7):
     
@@ -69,6 +69,9 @@ def apply_layers(file_paths:pd.DataFrame, layers:list[Layer] | Layer, log_schema
         A list of Layer objects containing the specified layer and its parameters.
     log_schema_version : str
         A stringified integer representing the log file schema version. One of "1" or "2".
+        V1 log files had an unintended bug that would overwrite parameter logs for manipulations
+        of the same type. V2 logs have resolved this issue, but V1 logs are still available 
+        temporarily to maintain backwards compatibility.
     min_face_detection_confidence: float
         A confidence parameter passed to the mediapipe FaceLandmarker instance.
         Controls how confident the detection model needs to be to confirm a face is present in the frame.
