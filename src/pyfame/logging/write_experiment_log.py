@@ -44,7 +44,8 @@ def make_json_serializable(obj):
     else:
         return obj
 
-def write_experiment_log(layers:list[Layer] | Layer, timestamp_id:str, working_directory_path:str = (os.path.normpath(os.path.join(os.getcwd(), "data")))) -> None:
+def write_experiment_log(layers:list[Layer] | Layer, timestamp_id:str, schema_version:str, 
+                         working_directory_path:str = (os.path.normpath(os.path.join(os.getcwd(), "data")))) -> None:
     """ Given a list of layers and the working data folder path, 
     write out a JSON file log containing all layers, TimingConfigurations 
     and layer parameters used in the last `apply_layers()` call. 
@@ -62,6 +63,10 @@ def write_experiment_log(layers:list[Layer] | Layer, timestamp_id:str, working_d
         for the logs output folder. Provided from apply_layers such that
         the file and the file-log will share the same unique output folder name
         under `processed/` and `logs/` respectively.
+
+    schema_version : str
+        A stringified int representing the current schema version to use. Passed
+        through from apply_layers.
 
     working_directory_path : str
         A path string to the working data folder within your
@@ -91,29 +96,55 @@ def write_experiment_log(layers:list[Layer] | Layer, timestamp_id:str, working_d
     if not isinstance(layers, list):
         layers = [layers]
 
-    layer_dict = {}
-    for layer in layers:
-        layer_type = type(layer).__name__
-        parameters = layer.get_layer_parameters()
-        
-        if parameters.get("landmark_paths"):
-            parameters.update({"landmark_paths":get_landmark_names(parameters.get("landmark_paths"))})
-        parameters.update({"rise_curve":parameters.get("rise_curve").__name__})
-        parameters.update({"fall_curve":parameters.get("fall_curve").__name__})
+    log_data = {}
 
-        layer_dict[layer_type] = parameters
+    if schema_version == "1":
+        layer_dict = {}
+        for layer in layers:
+            layer_type = type(layer).__name__
+            parameters = layer.get_layer_parameters()
+            
+            if parameters.get("landmark_paths"):
+                parameters.update({"landmark_paths":get_landmark_names(parameters.get("landmark_paths"))})
+            parameters.update({"rise_curve":parameters.get("rise_curve").__name__})
+            parameters.update({"fall_curve":parameters.get("fall_curve").__name__})
 
-    log_data = {
-        "schema_version":"1.0",
-        "timestamp":timestamp_id,
-        "layers": layer_dict
-    }
+            layer_dict[layer_type] = parameters
 
+        log_data = {
+            "schema_version" : "1.0",
+            "timestamp" : timestamp_id,
+            "layers" : layer_dict
+        }
+    else: # Schema version 2
+        layer_list = []
+        for layer in layers:
+            layer_type = type(layer).__name__
+            parameters = layer.get_layer_parameters()
+
+            if parameters.get("landmark_paths"):
+                parameters.update({"landmark_paths":get_landmark_names(parameters.get("landmark_paths"))})
+            parameters.update({"rise_curve":parameters.get("rise_curve").__name__})
+            parameters.update({"fall_curve":parameters.get("fall_curve").__name__})
+
+            layer_list.append(
+                {
+                    "type" : layer_type,
+                    "parameters" : parameters
+                }
+            )
+
+        log_data = {
+            "schema_version" : "2.0",
+            "timestamp" : timestamp_id,
+            "layers" : layer_list
+        }
+            
     log_data = make_json_serializable(log_data)
 
     # Attempt to validate json against schema
     try:
-        schema_path = files("pyfame.schema").joinpath("manipulation_log.v1.schema.json")
+        schema_path = files("pyfame.schema").joinpath(f"manipulation_log.v{schema_version}.schema.json")
         schema = json.load(open(schema_path))
         jsonschema.validate(instance=log_data, schema=schema)
     except ValidationError as e:

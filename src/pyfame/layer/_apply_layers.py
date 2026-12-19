@@ -13,6 +13,7 @@ import pandas as pd
 import numpy as np
 from datetime import datetime
 from tqdm import tqdm
+import warnings
 
 def _resolve_timing(layer:Layer, video_duration:float):
     onset = 0.0 if layer.onset_t is None else layer.onset_t
@@ -54,8 +55,10 @@ def _create_session_directory(output_dir: Path) -> tuple[Path, str]:
             session_dir = output_dir / timestamp_id
             counter += 1
 
-def apply_layers(file_paths:pd.DataFrame, layers:list[Layer] | Layer, min_face_detection_confidence:float = 0.4, 
-                 min_face_presence_confidence:float = 0.7, min_face_tracking_confidence:float = 0.7):
+def apply_layers(file_paths:pd.DataFrame, layers:list[Layer] | Layer, log_schema_version:str = "1", 
+                 min_face_detection_confidence:float = 0.4, min_face_presence_confidence:float = 0.7, 
+                 min_face_tracking_confidence:float = 0.7):
+    
     """ Takes in a list of layer objects, and applies each manipulation layer in sequence frame-by-frame, and file-by-file for each file provided within input_dir.
 
     Parameters
@@ -64,6 +67,8 @@ def apply_layers(file_paths:pd.DataFrame, layers:list[Layer] | Layer, min_face_d
         A dataframe of path strings returned by make_paths().
     layers: list of Layer
         A list of Layer objects containing the specified layer and its parameters.
+    log_schema_version : str
+        A stringified integer representing the log file schema version. One of "1" or "2".
     min_face_detection_confidence: float
         A confidence parameter passed to the mediapipe FaceLandmarker instance.
         Controls how confident the detection model needs to be to confirm a face is present in the frame.
@@ -100,6 +105,22 @@ def apply_layers(file_paths:pd.DataFrame, layers:list[Layer] | Layer, min_face_d
     check_type(layers, [list, Layer])
     if isinstance(layers, list):
         check_type(layers, [Layer], iterable=True)
+
+    check_type(log_schema_version, [str])
+    if log_schema_version not in ["1", "2"]:
+        raise ValueError("Invalid version number for log file schema. Must be one of '1' or '2'.")
+
+    if log_schema_version == "1":
+        memo = {}
+        for lay in layers:
+            layer_type = type(lay).__name__
+            if memo.get(layer_type, 0) == 0:
+                memo[layer_type] = 1
+            else:
+                warnings.warn("\n\nAttempting to write V1 log with duplicate layer types:\nManipulation will complete "
+                            "but log file will be missing layer information. Please switch to V2 log schema to "
+                            "ensure no information is lost.\n")
+                break
 
     mp_params = [min_face_detection_confidence, min_face_presence_confidence, min_face_tracking_confidence]
     for p in mp_params:
@@ -153,7 +174,7 @@ def apply_layers(file_paths:pd.DataFrame, layers:list[Layer] | Layer, min_face_d
     if isinstance(layers, list):
         pipeline.add_layers(layers)
     else:
-        pipeline.add_layer(layers)
+        pipeline.add_layers([layers])
 
     static_image_mode = False
     log_output = False
@@ -268,7 +289,7 @@ def apply_layers(file_paths:pd.DataFrame, layers:list[Layer] | Layer, min_face_d
         pb.close()
 
         if not log_output:
-            write_experiment_log(layers, timestamp_id, root_directory)
+            write_experiment_log(pipeline.get_layers_list(), timestamp_id, log_schema_version, root_directory)
             log_output = True
     
         if not static_image_mode:

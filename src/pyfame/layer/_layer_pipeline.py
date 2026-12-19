@@ -17,8 +17,8 @@ class LayerPipeline:
     def __init__(self):
         self.layers = []
 
-    def add_layer(self, layer:Layer):
-        self.layers.append(layer)
+    def get_layers_list(self):
+        return self.layers
     
     def add_layers(self, layers:list[Layer]):
         if not self.layers:
@@ -26,7 +26,8 @@ class LayerPipeline:
         else:
             self.layers.extend(layers)
 
-    # DEPRICATED in the future
+        self.layers = self.enforce_layer_ordering()
+
     def enforce_layer_ordering(self) -> list[Layer]:
         """ Reorder layer list such that non-weighted manipulations (i.e. masking, occlusion, overlay)
         are processed last, to not disrupt the weighted manipulations manipulations
@@ -44,7 +45,6 @@ class LayerPipeline:
         return weighted
     
     def apply_layers(self, landmarker_coordinates:list[tuple[int,int]], frame:MatLike, dt:float, **kwargs) -> MatLike:
-        self.layers = self.enforce_layer_ordering()
         blendshapes = kwargs.get("blendshapes", None)
         frame_modified = frame
 

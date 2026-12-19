@@ -13,9 +13,12 @@ from pyfame.layer.manipulations.stylise import (layer_stylise_point_light, layer
 import pyfame.layer.timing_curves as t_curves
 import pyfame.utils.constants as const
 from pyfame.utils.face_anchors import FaceAnchor
+from pyfame.utils.checks import check_type, check_value
 import pyfame.landmark.facial_landmarks as landmark
 
-def read_experiment_log(log_file_path:str) -> list[Layer]:
+#TODO update behaviour based on schema version
+
+def read_experiment_log(log_file_path:str, schema_version:str = "2") -> list[Layer]:
     """
     Given a log file path, attempt to extract and recreate the manipulation layers
     applied in the original manipulation run.
@@ -25,6 +28,10 @@ def read_experiment_log(log_file_path:str) -> list[Layer]:
     log_file_path: str
         A path string to the log file containing manipulation info 
         to be replicated.
+
+    schema_version: str
+        A stringified integer representing the version of the log file 
+        schema to validate against.
     
     Returns
     -------
@@ -57,6 +64,9 @@ def read_experiment_log(log_file_path:str) -> list[Layer]:
         raise IsADirectoryError("Log file path exists, but does not point to a file.")
     if not log_file_path.lower().endswith(".json"):
         raise ValueError(f"Expected a .json log file, got: {log_file_path}")
+
+    check_type(schema_version, [str])
+    check_value(schema_version, ["1", "2"])
     
     const_dict = vars(const)
     lm_dict = vars(landmark)
@@ -85,73 +95,135 @@ def read_experiment_log(log_file_path:str) -> list[Layer]:
     
     # Validate input log against schema
     try:
-        schema_path = files("pyfame.schema").joinpath("manipulation_log.v1.schema.json")
+        schema_path = files("pyfame.schema").joinpath(f"manipulation_log.v{schema_version}.schema.json")
         schema = json.load(open(schema_path))
         jsonschema.validate(instance=experiment_log, schema=schema)
     except ValidationError as e:
         raise ValueError(f"Experiment log failed to validate: {e.message}.")
     
     layers_return = []
-    layers = experiment_log.get("layers")
-    layer_names = list(layers.keys())
 
-    for name in layer_names:
-        fn = layer_name_map.get(name)
-        params = layers.get(name)
+    if schema_version == "1":
+        layers = experiment_log.get("layers")
+        layer_names = list(layers.keys())
 
-        onset = params.pop("onset_time_msec")
-        offset = params.pop("offset_time_msec")
-        rise = params.pop("rise_time_msec")
-        fall = params.pop("fall_time_msec")
-        rise_fn = params.pop("rise_curve")
-        fall_fn = params.pop("fall_curve")
-        rise_fn_kwargs = params.pop("rise_curve_kwargs")
-        fall_fn_kwargs = params.pop("fall_curve_kwargs")
+        for name in layer_names:
+            fn = layer_name_map.get(name)
+            params = layers.get(name)
 
-        timeconfig = TimingConfiguration(
-            onset_time_msec=onset,
-            offset_time_msec=offset,
-            rise_time_msec=rise,
-            fall_time_msec=fall,
-            rise_curve=timing_dict.get(rise_fn),
-            fall_curve=timing_dict.get(fall_fn),
-            rise_curve_kwargs=rise_fn_kwargs,
-            fall_curve_kwargs=fall_fn_kwargs
-        )
+            onset = params.pop("onset_time_msec")
+            offset = params.pop("offset_time_msec")
+            rise = params.pop("rise_time_msec")
+            fall = params.pop("fall_time_msec")
+            rise_fn = params.pop("rise_curve")
+            fall_fn = params.pop("fall_curve")
+            rise_fn_kwargs = params.pop("rise_curve_kwargs")
+            fall_fn_kwargs = params.pop("fall_curve_kwargs")
 
-        # Resolve remaining params
-        for k,v in params.items():
-            if isinstance(v, str):
-                if v in const_dict:
-                    params.update({k:getattr(const, v)})
-                elif v in lm_dict:
-                    params.update({k:getattr(landmark, v)})
+            timeconfig = TimingConfiguration(
+                onset_time_msec=onset,
+                offset_time_msec=offset,
+                rise_time_msec=rise,
+                fall_time_msec=fall,
+                rise_curve=timing_dict.get(rise_fn),
+                fall_curve=timing_dict.get(fall_fn),
+                rise_curve_kwargs=rise_fn_kwargs,
+                fall_curve_kwargs=fall_fn_kwargs
+            )
 
-            elif k == "landmark_paths" and isinstance(v, list):
-                resolved_lm_paths = []
-                for item in v:
-                    if item in lm_dict:
-                        resolved_lm_paths.append(getattr(landmark, item))
-                    else:
-                        resolved_lm_paths.append(item)
+            # Resolve remaining params
+            for k,v in params.items():
+                if isinstance(v, str):
+                    if v in const_dict:
+                        params.update({k:getattr(const, v)})
+                    elif v in lm_dict:
+                        params.update({k:getattr(landmark, v)})
 
-                params.update({k:resolved_lm_paths})
+                elif k == "landmark_paths" and isinstance(v, list):
+                    resolved_lm_paths = []
+                    for item in v:
+                        if item in lm_dict:
+                            resolved_lm_paths.append(getattr(landmark, item))
+                        else:
+                            resolved_lm_paths.append(item)
 
-            elif k == "landmark_relocate_specs" and isinstance(v, dict):
-                resolved_specs = {}
-                for i, spec in v.items():
-                    anchor = spec["anchor"]
-                    resolved_specs[int(i)] = {
-                        "anchor" : FaceAnchor[anchor],
-                        "rotation_deg" : spec["rotation_deg"],
-                        "offsets" : spec["offsets"]
-                    }
+                    params.update({k:resolved_lm_paths})
 
-                params.update({k:resolved_specs})
-            
+                elif k == "landmark_relocate_specs" and isinstance(v, dict):
+                    resolved_specs = {}
+                    for i, spec in v.items():
+                        anchor = spec["anchor"]
+                        resolved_specs[int(i)] = {
+                            "anchor" : FaceAnchor[anchor],
+                            "rotation_deg" : spec["rotation_deg"],
+                            "offsets" : spec["offsets"]
+                        }
 
-        layer_instance = fn(timeconfig, **params)
-        layers_return.append(layer_instance)
+                    params.update({k:resolved_specs})
+                
+
+            layer_instance = fn(timeconfig, **params)
+            layers_return.append(layer_instance)
+    else:
+        layers = experiment_log.get("layers")
+        layer_names = [manip["type"] for manip in layers]
+        parameters = [manip["parameters"] for manip in layers]
+
+        for name, params in zip(layer_names, parameters):
+            fn = layer_name_map.get(name)
+
+            onset = params.pop("onset_time_msec")
+            offset = params.pop("offset_time_msec")
+            rise = params.pop("rise_time_msec")
+            fall = params.pop("fall_time_msec")
+            rise_fn = params.pop("rise_curve")
+            fall_fn = params.pop("fall_curve")
+            rise_fn_kwargs = params.pop("rise_curve_kwargs")
+            fall_fn_kwargs = params.pop("fall_curve_kwargs")
+
+            timeconfig = TimingConfiguration(
+                onset_time_msec=onset,
+                offset_time_msec=offset,
+                rise_time_msec=rise,
+                fall_time_msec=fall,
+                rise_curve=timing_dict.get(rise_fn),
+                fall_curve=timing_dict.get(fall_fn),
+                rise_curve_kwargs=rise_fn_kwargs,
+                fall_curve_kwargs=fall_fn_kwargs
+            )
+
+            # Resolve remaining params
+            for k,v in params.items():
+                if isinstance(v, str):
+                    if v in const_dict:
+                        params.update({k:getattr(const, v)})
+                    elif v in lm_dict:
+                        params.update({k:getattr(landmark, v)})
+
+                elif k == "landmark_paths" and isinstance(v, list):
+                    resolved_lm_paths = []
+                    for item in v:
+                        if item in lm_dict:
+                            resolved_lm_paths.append(getattr(landmark, item))
+                        else:
+                            resolved_lm_paths.append(item)
+
+                    params.update({k:resolved_lm_paths})
+
+                elif k == "landmark_relocate_specs" and isinstance(v, dict):
+                    resolved_specs = {}
+                    for i, spec in v.items():
+                        anchor = spec["anchor"]
+                        resolved_specs[int(i)] = {
+                            "anchor" : FaceAnchor[anchor],
+                            "rotation_deg" : spec["rotation_deg"],
+                            "offsets" : spec["offsets"]
+                        }
+
+                    params.update({k:resolved_specs})
+                
+            layer_instance = fn(timeconfig, **params)
+            layers_return.append(layer_instance)
     
     return layers_return
 

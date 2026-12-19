@@ -1,0 +1,60 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "https://pyfame.org/schemas/manipulation_log.v2.schema.json",
+    "title": "PyFAME Manipulation Log",
+    "description": "Schema for log files produced by PyFAME manipulations, so that the manipulations may be replicated.",
+    "type":"object",
+    "required": ["schema_version", "timestamp", "layers"],
+    "properties": {
+        "schema_version": {
+            "const":"2.0",
+            "description": "Schema version for compatibility."
+        },
+        "timestamp": {
+            "type":"string",
+            "format": "date-time",
+            "description": "When the manipulation log was created (ISO 8601)."
+        },
+        "layers": {
+            "type":"array",
+            "description": "Manipulation layers and their configurations in execution order.",
+            "items": {
+                "type":"object",
+                "required": ["type", "parameters"],
+                "properties": {
+                    "type": {
+                        "type":"string",
+                        "description": "Layer class name, i.e. LayerColourBrightness."
+                    },
+                    "parameters": {
+                        "type": "object",
+                        "description": "Configuration parameters for a specific layer instance.",
+                        "required": [
+                            "onset_time_msec", 
+                            "offset_time_msec",
+                            "rise_time_msec",
+                            "fall_time_msec", 
+                            "rise_curve",
+                            "fall_curve", 
+                            "rise_curve_kwargs",
+                            "fall_curve_kwargs"
+                        ],
+                        "properties": {
+                            "onset_time_msec": {"type":["number", "null"]},
+                            "offset_time_msec": {"type":["number", "null"]},
+                            "rise_time_msec": {"type":"number"},
+                            "fall_time_msec": {"type":"number"},
+                            "rise_curve": {"type":"string"},
+                            "fall_curve": {"type":"string"},
+                            "rise_curve_kwargs": {"type":["object", "null"]},
+                            "fall_curve_kwargs": {"type":["object", "null"]}
+                        },
+                        "additionalProperties": true
+                    }
+                },
+                "additionalProperties": false
+            }
+        }
+    },
+    "additionalProperties": false
+}
