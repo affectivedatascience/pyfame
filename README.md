@@ -47,7 +47,7 @@ pf.apply_layers(file_paths = files, layers = layer_recolour)
     month = oct,
     title = {{PyFAME: the Python Facial Analysis and Manipulation Environment}},
     url = {https://github.com/affectivedatascience/pyfame},
-    version = {2.0.0},
+    version = {2.1.0},
     year = {2026}
 }
 ```

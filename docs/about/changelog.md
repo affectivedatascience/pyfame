@@ -5,10 +5,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
-- Planned for [2.1.0] : LayerOverlay - Custom user object overlay files, combined with intuitive placement with FaceAnchor
-- Planned for [2.1.0] : LayerStylisePointLight - Reworked landmark to point light conversion with point density control
-- Planned for [2.1.0] : LayerSpatialLandmarkRelocate - More landmark support, addition of pupil relocation within sclera
-- Planned for [3.0.0] : Depth-aware manipulations using 2D depth map estimation models
+- Planned for [3.0.0] : LayerOverlay - Custom user object overlay files, combined with intuitive placement with FaceAnchor
+- Planned for [3.0.0] : LayerStylisePointLight - Reworked landmark to point light conversion with point density control
+- Planned for [3.0.0] : LayerSpatialLandmarkRelocate - More landmark support, addition of pupil relocation within sclera
+- Planned for [3.0.0] : Refactor temporal frame shuffle into a Layer to be fully compatible with apply_layers
+- Planned for [4.0.0] : Depth-aware manipulations using 2D depth map estimation models
+
+## [2.1.0] 2026-12-19
+
+### Added
+- A bug was noticed in the logging behaviour. When a user passes multiple instances of the same layer class into `apply_layers`, only the most recently applied instance was getting logged. This was due to the log JSON schema defining the layer class names as dictionary keys, which was causing the overwrite. 
+- A new V2 manipulation log schema was added, defining the layers object as a list of dicts containing the applied layers in execution order. Each layer dict now has a type attribute that contains the layer class name. 
+- The `apply_layers`, `write_experiment_log` and `read_experiment_log` methods have all been updated adding a new parameter `schema_version`. In order to maintain backward compatibility we have maintained the V1 logging behaviour, and given users the option to select V1 or V2 logging for their manipulation processing runs. 
+- If a user passes in multiple instances of the same layer type to `apply_layers` with `schema_version` = "1", the method will now throw a warning message about loss of information in the log file. 
+- This backward compatibility with V1 logs is only temporary, and will be depricated going forward with version 3.+
+
+### Changed
+- Minor bug in `LayerPipeline.apply_layers`, wherein the same unmodified frame was being passed to each manipulation layer rather than a feed forward of each successive layers output as intended. This was fixed by having a seperate intermediate frame storing the accumulated manipulations across processing, initialized to the input frame. 
+
+### Removed
 
 ## [2.0.0] 2026-11-10
 - A wide breadth of testing of existing features and trialing of new features has led to many major manipulation layer and core API refactorings, ramping up for the version 2.0.0 release. As the sole developer thusfar, I had accidentally misunderstood the requirements of the semantic versioning for the package, resulting in backwards incompatible changes being introduced into later v1.0.0 patches. As such I will be collecting all of the updated features and new capabilities into the v2.0.0 release, tightly adhering to the rules of semantic versioning going forward. I thank you all for your understanding.
@@ -40,7 +55,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.0] 2025-10-02
 
 ### Added
-
 - Major revisions and changes to the packages architecture over the last several months. We wanted to transition into a more modular, and more readable structure for applying PyFAME's manipulations. 
 - Reframed manipulation functions as manipulation `Layer` instances. Each manipulation layer comes paired with a factory function of the same name, so that users don't have to deal with complex object-oriented programming paradigms.
 - We also aimed to simplify the process of selecting and passing files to the manipulations. As such, PyFAME now uses a single top-level `make_paths()` method, which takes in a directory in your current working folder, and sets up some scaffolded subdirectories to make reading, writing and logging image and video files much simpler. 
@@ -53,7 +67,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The last major change is the encapsulation of layer input parameters in Pydantic models, for rapid and effective validation. All of the manipulation layers can be precisely temporally controlled using timing functions; now all of the timing parameters are contained in a useful helper class `TimingConfiguration()`. The timing configuration class has been set up with reasonable defaults for most situations, and as such can be passed directly to the layers as is, without needing to change any configurations.
 
 ### Changed
-
 - As noted above, we have completely reworked PyFAME's underlying architecture and design structure preparing for the 
   v1.0.0 release. The high-level changes and their justifications are as follows:
     - Transitioning from using the now deprecated mediapipe.solutions.FaceMesh to using the newer, actively supported 
@@ -65,7 +78,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - Parameter check functions have been mostly removed, due to the lack of need now that PyFAME is using Pydantic models to validate its manipulation layer's parameters. 
 - Some of the prior functionality in things like sparse/dense optical flow and the moviefy function is either completely rewritten or removed entirely and replaced with smaller, more in-scope implementations. For example, previous implementations of the optical flow functions would return analysis results and display visualised optical flow in the same call. These functionalities have now been split up, and rewritten into distinct analysis and manipulation methods.
-
 
 ## [0.7.3] 2025-04-12
 

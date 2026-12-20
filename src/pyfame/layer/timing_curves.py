@@ -4,7 +4,7 @@ from pydantic import BaseModel, StrictBool, ValidationError
 class timing_general_params(BaseModel):
     """
         Configuration model defining the control parameters for 
-        manipulating the brightness of a frame or image.
+        manipulating the weight of a given manipulation.
     
         This class inherits from pydantic's `BaseModel` to provide validation and 
         default handling of brightness parameters.
